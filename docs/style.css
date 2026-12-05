@@ -1,0 +1,210 @@
+/* Lodestar 3.4 — a phosphor terminal, as on an IBM 5151 or a 3270 */
+
+@font-face {
+  font-family: "IBM 3270";
+  src: url(fonts/3270-Regular.woff2) format("woff2");
+  font-display: block;
+}
+
+:root {
+  --fs: clamp(19px, 0.85vw + 13px, 28px);
+  --lh: 1.32;
+}
+html[data-size="small"] { --fs: 17px; }
+html[data-size="medium"] { --fs: 22px; }
+html[data-size="large"] { --fs: 28px; }
+
+/* P1 green, P3 amber and P4 white phosphors */
+html[data-phosphor="green"] { --bg: #03110a; --fg: #3fe274; --bright: #c6ffd8; --dim: #219048; --faint: #0d3d1f; --rgb: 63, 226, 116; }
+html[data-phosphor="amber"] { --bg: #120b02; --fg: #ffb02a; --bright: #ffe7b3; --dim: #a8700f; --faint: #3f2a06; --rgb: 255, 176, 42; }
+html[data-phosphor="white"] { --bg: #0a0b0d; --fg: #d2d6dc; --bright: #ffffff; --dim: #80868f; --faint: #2a2d32; --rgb: 210, 214, 220; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "IBM 3270", "Courier New", monospace;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  overflow: hidden;
+  font-variant-ligatures: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-shadow: inherit; }
+button:focus-visible { outline: 1px dashed var(--bright); outline-offset: -1px; }
+
+/* ----- the tube ----- */
+
+html:not([data-crt="off"]) body {
+  background: radial-gradient(ellipse 85% 75% at 50% 45%, color-mix(in srgb, var(--bg), rgb(var(--rgb)) 5%) 0%, var(--bg) 75%);
+  text-shadow: 0 0 1px rgba(var(--rgb), 0.85), 0 0 6px rgba(var(--rgb), 0.38);
+}
+html[data-crt="full"] #app::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.2) 2px 3px),
+    radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.42) 100%);
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+#body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ----- status line: A:FILE.MD  PAGE 1  LINE 1  COL 1  INSERT ON ----- */
+
+#status {
+  position: relative;
+  display: flex;
+  gap: 3ch;
+  padding: 0.15em 1ch 0;
+  white-space: nowrap;
+  color: var(--bright);
+}
+#status-left { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+#status-mid { flex: 1; min-width: 0; overflow: hidden; color: var(--fg); }
+#status-right { flex: none; color: var(--fg); white-space: pre; }
+#status-mid { white-space: pre; }
+#status.prompting > span { visibility: hidden; }
+#prompt { position: absolute; inset: 0.15em 1ch 0; display: flex; align-items: baseline; gap: 1ch; overflow: hidden; color: var(--bright); }
+#prompt .q { flex: none; }
+#prompt form, #prompt label { display: flex; gap: 1ch; flex: 1; min-width: 0; }
+#prompt input {
+  flex: 1; min-width: 0; padding: 0; border: 0; outline: 0;
+  font: inherit; color: var(--bright); background: var(--faint); caret-color: var(--bright); text-shadow: inherit;
+}
+#prompt .opt { padding: 0 0.5ch; }
+.mk { color: var(--bright); }
+
+/* ----- menus, WordStar style ----- */
+
+#menu { padding: 0.2em 1ch 0.3em; border-bottom: 1px solid var(--dim); }
+.mtitle { white-space: pre; display: flex; justify-content: space-between; gap: 2ch; color: var(--bright); overflow: hidden; }
+.mtitle .mpre { min-width: 10ch; color: var(--dim); }
+.mtitle .mpre:last-child { text-align: right; }
+.mcols { display: grid; grid-template-columns: repeat(auto-fill, minmax(25ch, 1fr)); column-gap: 3ch; margin-top: 0.2em; }
+.mhead { color: var(--dim); }
+.mitem, .minfo { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mitem:hover { background: var(--faint); }
+.minfo .mk { display: inline-block; min-width: 6ch; }
+
+/* ----- ruler: L---!----1----!----2 … R ----- */
+
+#ruler-wrap { overflow: hidden; white-space: nowrap; color: var(--dim); }
+#ruler span.num { color: var(--fg); }
+#ruler span.here { background: var(--fg); color: var(--bg); text-shadow: none; }
+
+/* ----- the page ----- */
+
+#editor { flex: 1; min-height: 0; }
+#editor .cm-editor { height: 100%; font-size: 1em; }
+#editor .cm-scroller { padding: 0.1em 1ch 2em; overflow-x: hidden; }
+#editor .cm-content { flex: none; width: calc(var(--cols, 65) * 1ch); margin: 0 auto; }
+#editor .cm-line { position: relative; }
+
+#editor .cm-cursor, #editor .cm-dropCursor {
+  border-left: none;
+  width: 1ch;
+  margin-left: 0;
+  background: var(--fg);
+  mix-blend-mode: difference;
+}
+
+.cm-flag { position: absolute; right: -2ch; bottom: 0; color: var(--dim); pointer-events: none; }
+.cm-b { color: var(--bright); text-shadow: 0 0 1px rgba(var(--rgb), 1), 0 0 9px rgba(var(--rgb), 0.7); }
+html[data-crt="off"] .cm-b { text-shadow: none; }
+.cm-i { font-style: italic; }
+.cm-s { text-decoration: line-through; }
+.cm-u { text-decoration: underline; text-underline-offset: 0.14em; }
+.cm-h1 { color: var(--bright); text-transform: uppercase; }
+.cm-h2 { color: var(--bright); text-decoration: underline double; text-underline-offset: 0.14em; }
+.cm-h3 { color: var(--bright); }
+.cm-code { color: var(--bright); background: var(--faint); }
+.cm-link { text-decoration: underline; }
+.cm-dim, .cm-bullet { color: var(--dim); }
+.cm-mk { color: var(--dim); }
+.reveal .cm-mk { color: var(--bright); background: var(--faint); }
+.cm-rev, .cm-rev * { background: var(--fg); color: var(--bg) !important; text-shadow: none !important; }
+.cm-bk { background: var(--fg); color: var(--bg); text-shadow: none; }
+
+/* ----- function key line, as WordStar 4 drew it ----- */
+
+#fbar {
+  display: flex;
+  gap: 1ch;
+  padding: 0.15em 1ch 0.2em;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+#fbar::-webkit-scrollbar { display: none; }
+.fk { display: inline-flex; flex: none; }
+.fk .n { color: var(--fg); }
+.fk .l { background: var(--fg); color: var(--bg); text-shadow: none; padding: 0 0.4ch; }
+.fk:active .l { background: var(--bright); }
+@media (pointer: coarse) {
+  #fbar { padding-block: 0.3em 0.4em; }
+  .fk { align-items: center; min-height: 44px; }
+  .fk .l { padding: 0.35em 0.7ch; }
+}
+
+/* ----- opening menu, setup and help pages ----- */
+
+#screen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  background: inherit;
+  background-color: var(--bg);
+  padding: 0.4em 2ch 1.5em;
+}
+#screen > * { max-width: 92ch; }
+.rule { height: calc(var(--lh) * 1em); overflow: hidden; color: var(--dim); white-space: nowrap; margin: 0.3em 0; }
+.rule::before { content: "========================================================================================================================================================"; }
+@media (max-width: 600px) { .deco, .mtitle .mpre { display: none; } .mtitle { justify-content: center; } }
+.brand { display: flex; justify-content: space-between; color: var(--bright); }
+.brand .tag { color: var(--dim); }
+.stitle { color: var(--bright); text-align: center; white-space: pre; overflow: hidden; margin: 0.5em 0; }
+.ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(30ch, 1fr)); column-gap: 3ch; }
+.oitem { padding: 0.1em 0; }
+.oitem .mk { display: inline-block; min-width: 3ch; }
+.dirhead { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 2ch; color: var(--bright); }
+.dir { display: flex; flex-direction: column; margin-top: 0.3em; }
+.drow { display: grid; grid-template-columns: 1fr 9ch 11ch; gap: 2ch; padding: 0 1ch; }
+.drow .ds, .drow .dd { text-align: right; }
+.drow.on { background: var(--fg); color: var(--bg); text-shadow: none; }
+@media (max-width: 540px) { .drow { grid-template-columns: 1fr 8ch; } .drow .dd { display: none; } }
+.empty, .hint { color: var(--dim); }
+#screen h2 { font-size: 1em; font-weight: normal; color: var(--bright); margin: 1.1em 0 0.3em; }
+#screen p { margin: 0.5em 0; }
+.note { color: var(--dim); }
+.rows { display: flex; flex-direction: column; max-width: 60ch; }
+.row { display: flex; gap: 2ch; padding: 0.15em 0; }
+.row .l { flex: 1; }
+.row .v { color: var(--bright); }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(34ch, 1fr)); column-gap: 3ch; }
+.kk { display: inline-block; min-width: 17ch; color: var(--bright); }
+
+/* ----- printing: Courier 10 pitch, as a daisywheel would ----- */
+
+#print-area { display: none; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff !important; text-shadow: none !important; }
+  #app { display: none !important; }
+  #print-area { display: block; font-family: "Courier New", Courier, monospace; font-size: 12pt; line-height: 1.35; color: #000; }
+  #print-area h1, #print-area h2, #print-area h3 { font-size: 12pt; }
+  #print-area h1 { text-transform: uppercase; }
+  @page { margin: 1in; }
+}
